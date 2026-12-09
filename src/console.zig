@@ -22,6 +22,7 @@ pub const Colors = struct {
     pub const magenta: Color = 0xFF00FF;
     pub const yellow: Color = 0xFFFF00;
     pub const white: Color = 0xFFFFFF;
+    pub const gray: Color = 0x888888;
 };
 
 pub const Console = struct {
@@ -57,10 +58,36 @@ pub const Console = struct {
         }
     }
 
+    fn scroll(self: *Console) void {
+        const row_height = glyph_height * glyph_scale;
+        const stride = self.framebuffer.pitch / 4;
+
+        // shift every pixel up
+        for (0..self.framebuffer.height - row_height) |y| {
+            for (0..self.framebuffer.width) |x| {
+                self.framebuffer.address[y * stride + x] = self.framebuffer.address[(y + row_height) * stride + x];
+            }
+        }
+
+        // add a new row at the bottom
+        for (self.framebuffer.height - row_height..self.framebuffer.height) |y| {
+            for (0..self.framebuffer.width) |x| {
+                self.framebuffer.address[y * stride + x] = Colors.black;
+            }
+        }
+    }
+
     pub fn writeCharacter(self: *Console, character: u8) void {
         if (character == '\n') {
+            const max_rows = self.framebuffer.height / (glyph_height * glyph_scale);
+
+            if (self.row + 1 >= max_rows) {
+                self.scroll();
+            } else {
+                self.row += 1;
+            }
+
             self.column = 0;
-            self.row += 1;
         } else if (character == 0x08) {
             if (self.column > 0) {
                 self.column -= 1;

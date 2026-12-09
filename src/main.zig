@@ -12,7 +12,7 @@ export fn _start() callconv(.c) noreturn {
 
     console.color = Colors.yellow;
     console.writeLine("mudkipOS v0.1.0");
-    console.color = 0x888888;
+    console.color = Colors.gray;
     console.write("> ");
     console.color = Colors.white;
 
@@ -32,7 +32,7 @@ export fn _start() callconv(.c) noreturn {
         } else if (key == '\n') {
             console.writeCharacter('\n');
             text.clearRetainingCapacity();
-            console.color = 0x888888;
+            console.color = Colors.gray;
             console.write("> ");
             console.color = 0xFFFFFF;
         }
