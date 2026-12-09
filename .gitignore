@@ -1,0 +1,4 @@
+.zig-cache/
+disk/
+limine/
+zig-out/
