@@ -109,4 +109,17 @@ pub const Console = struct {
         self.write(string);
         self.writeCharacter('\n');
     }
+
+    pub fn clear(self: *Console) void {
+        const stride = self.framebuffer.pitch / 4;
+
+        for (0..self.framebuffer.height) |y| {
+            for (0..self.framebuffer.width) |x| {
+                self.framebuffer.address[y * stride + x] = Colors.black;
+            }
+        }
+
+        self.column = 0;
+        self.row = 0;
+    }
 };

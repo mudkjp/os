@@ -1,10 +1,9 @@
 const std = @import("std");
-
 const isPrintable = @import("console.zig").isPrintable;
 const Colors = @import("console.zig").Colors;
 const Console = @import("console.zig").Console;
-
 const Keyboard = @import("keyboard.zig").Keyboard;
+const executeCommand = @import("shell.zig").executeCommand;
 
 export fn _start() callconv(.c) noreturn {
     var console = Console.init() catch halt();
@@ -31,6 +30,7 @@ export fn _start() callconv(.c) noreturn {
             console.writeCharacter(key);
         } else if (key == '\n') {
             console.writeCharacter('\n');
+            executeCommand(&console, text.items);
             text.clearRetainingCapacity();
             console.color = Colors.gray;
             console.write("> ");
