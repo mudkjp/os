@@ -1,4 +1,5 @@
 const std = @import("std");
+const getTime = @import("clock.zig").getTime;
 const Colors = @import("console.zig").Colors;
 const Console = @import("console.zig").Console;
 
@@ -12,6 +13,8 @@ const commands = [_]Command{
     .{ .name = "help", .description = "List all commands", .run = helpCommand },
     .{ .name = "clear", .description = "Clear the screen", .run = clearCommand },
     .{ .name = "echo", .description = "Print text", .run = echoCommand },
+    .{ .name = "date", .description = "Print the date", .run = dateCommand },
+    .{ .name = "time", .description = "Print the time", .run = timeCommand },
 };
 
 pub fn executeCommand(console: *Console, input: []const u8) void {
@@ -53,4 +56,30 @@ fn clearCommand(console: *Console, _: []const u8) void {
 
 fn echoCommand(console: *Console, arguments: []const u8) void {
     console.writeLine(arguments);
+}
+
+fn dateCommand(console: *Console, _: []const u8) void {
+    var buffer: [18]u8 = undefined;
+
+    getTime().formatDate(&buffer) catch {
+        console.color = Colors.red;
+        console.writeLine("Failed to get the date!");
+        console.color = Colors.white;
+        return;
+    };
+
+    console.writeLine(&buffer);
+}
+
+fn timeCommand(console: *Console, _: []const u8) void {
+    var buffer: [18]u8 = undefined;
+
+    getTime().formatTime(&buffer) catch {
+        console.color = Colors.red;
+        console.writeLine("Failed to get the time!");
+        console.color = Colors.white;
+        return;
+    };
+
+    console.writeLine(&buffer);
 }

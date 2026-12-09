@@ -1,9 +1,4 @@
-fn readByte(port: u16) u8 {
-    return asm volatile ("inb %[port], %[ret]"
-        : [ret] "={al}" (-> u8),
-        : [port] "{dx}" (port),
-    );
-}
+const readByte = @import("io.zig").readByte;
 
 fn convertScancodeToCharacter(scancode: u8, shift: bool) ?u8 {
     return switch (scancode) {

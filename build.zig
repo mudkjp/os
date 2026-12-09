@@ -36,6 +36,8 @@ pub fn build(b: *std.Build) void {
         "format=raw,file=fat:rw:disk",
         "-m",
         "256M",
+        "-rtc",
+        "base=localtime",
     });
 
     qemu.step.dependOn(&copy.step);
