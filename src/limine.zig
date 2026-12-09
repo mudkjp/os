@@ -1,4 +1,18 @@
-pub const Framebuffer = extern struct { address: [*]volatile u32, width: u64, height: u64, pitch: u64 };
+pub const Framebuffer = extern struct {
+    address: [*]volatile u32,
+    width: u64,
+    height: u64,
+    pitch: u64,
+
+    pub fn setPixel(self: *const Framebuffer, x: usize, y: usize, color: u32) void {
+        if (x >= self.width or y >= self.height) {
+            return;
+        }
+
+        const stride: usize = self.pitch / 4;
+        self.address[y * stride + x] = color;
+    }
+};
 
 const FramebufferResponse = extern struct {
     revision: u64,
