@@ -29,6 +29,8 @@ pub fn build(b: *std.Build) void {
     copy.addCopyFileToSource(kernel.getEmittedBin(), "disk/boot/kernel");
 
     const qemu = b.addSystemCommand(&.{
+        "timeout",
+        "15m",
         "qemu-system-x86_64",
         "-bios",
         "/usr/share/OVMF/OVMF_CODE.fd",
