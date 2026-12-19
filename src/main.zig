@@ -2,16 +2,24 @@ const std = @import("std");
 const isPrintable = @import("console.zig").isPrintable;
 const Colors = @import("console.zig").Colors;
 const Console = @import("console.zig").Console;
-const halt = @import("cpu/cpu.zig").halt;
+const cpu = @import("cpu/cpu.zig");
 const idt = @import("cpu/idt.zig");
-const Keyboard = @import("drivers/keyboard.zig").Keyboard;
+const pic = @import("cpu/pic.zig");
+const keyboard = &@import("drivers/keyboard.zig").keyboard;
 const kernel_panic = @import("panic.zig").panic;
 const executeCommand = @import("shell.zig").executeCommand;
 
 export fn _start() callconv(.c) noreturn {
-    var console = Console.init() catch halt();
-    var keyboard = Keyboard{};
+    cpu.disableInterrupts();
+
+    var console = Console.init() catch cpu.halt();
+
     idt.initialize();
+    pic.initialize();
+
+    // unmask the keyboard so we get interrupts for it
+    pic.setMask(1, false);
+    cpu.enableInterrupts();
 
     console.color = Colors.yellow;
     console.writeLine("mudkipOS v0.1.0");
@@ -23,7 +31,7 @@ export fn _start() callconv(.c) noreturn {
     var text = std.ArrayList(u8).initBuffer(&buffer);
 
     while (true) {
-        const key = keyboard.poll() orelse continue;
+        const key = keyboard.read();
 
         if (key == 0x08) {
             if (text.pop() != null) {

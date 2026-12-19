@@ -1,4 +1,8 @@
+const RingBuffer = @import("../utility/ring_buffer.zig").RingBuffer;
+const cpu = @import("../cpu/cpu.zig");
 const readByte = @import("../cpu/io.zig").readByte;
+
+pub var keyboard = Keyboard{};
 
 fn convertScancodeToCharacter(scancode: u8, shift: bool) ?u8 {
     return switch (scancode) {
@@ -17,16 +21,34 @@ fn convertScancodeToCharacter(scancode: u8, shift: bool) ?u8 {
 }
 
 pub const Keyboard = struct {
+    buffer: RingBuffer(u8, 64) = .{},
     left_shift: bool = false,
     right_shift: bool = false,
     caps_lock: bool = false,
 
-    pub fn poll(self: *Keyboard) ?u8 {
+    pub fn handleInterrupt(self: *Keyboard) void {
+        const character = self.readCharacter() orelse return;
+        self.buffer.push(character) catch return;
+    }
+
+    pub fn read(self: *Keyboard) u8 {
+        while (true) {
+            cpu.disableInterrupts();
+
+            if (self.buffer.pop()) |character| {
+                cpu.enableInterrupts();
+                return character;
+            }
+
+            asm volatile ("sti; hlt" ::: .{ .memory = true });
+        }
+    }
+
+    fn readCharacter(self: *Keyboard) ?u8 {
         const status = readByte(0x64);
 
         // nothing happening
         if ((status & 0x01) == 0) {
-            asm volatile ("pause");
             return null;
         }
 

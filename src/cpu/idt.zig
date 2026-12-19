@@ -1,4 +1,6 @@
 const panic = @import("../panic.zig").panic;
+const keyboard = &@import("../drivers/keyboard.zig").keyboard;
+const pic = @import("pic.zig");
 
 // https://wiki.osdev.org/Interrupt_Descriptor_Table#Gate_Descriptor_2
 // mark all structs as extern so compiler can't change the layout!!!
@@ -71,6 +73,13 @@ fn ExceptionWithError(comptime name: []const u8) type {
     };
 }
 
+// hardware interrupts
+
+fn keyboardHandler(_: *const InterruptStackFrame) callconv(.{ .x86_64_interrupt = .{} }) void {
+    keyboard.handleInterrupt();
+    pic.endInterrupt(1);
+}
+
 pub fn initialize() void {
     // https://wiki.osdev.org/Exceptions
     setGate(0, &Exception("Divide Error").handler);
@@ -100,6 +109,13 @@ pub fn initialize() void {
     setGate(29, &ExceptionWithError("VMM Communication Exception").handler);
     setGate(30, &ExceptionWithError("Security Exception").handler);
     // 31: Reserved
+
+    // https://wiki.osdev.org/Interrupt_Vector_Table#Default_Hardware_Interrupt_Layout
+
+    // IRQ 1: PS/2 Keyboard
+    setGate(33, &keyboardHandler);
+
+    // IRQ 2: secondary PIC (see pic.zig)
 
     const idtr = Idtr{
         .limit = @sizeOf(@TypeOf(idt)) - 1,
