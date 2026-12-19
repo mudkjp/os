@@ -2,12 +2,16 @@ const std = @import("std");
 const isPrintable = @import("console.zig").isPrintable;
 const Colors = @import("console.zig").Colors;
 const Console = @import("console.zig").Console;
+const halt = @import("cpu.zig").halt;
+const idt = @import("idt.zig");
 const Keyboard = @import("keyboard.zig").Keyboard;
+const kernel_panic = @import("panic.zig").panic;
 const executeCommand = @import("shell.zig").executeCommand;
 
 export fn _start() callconv(.c) noreturn {
     var console = Console.init() catch halt();
     var keyboard = Keyboard{};
+    idt.initialize();
 
     console.color = Colors.yellow;
     console.writeLine("mudkipOS v0.1.0");
@@ -39,12 +43,8 @@ export fn _start() callconv(.c) noreturn {
     }
 }
 
-fn halt() noreturn {
-    while (true) asm volatile ("cli; hlt");
-}
-
-fn onPanic(_: []const u8, _: ?usize) noreturn {
-    halt();
+fn onPanic(message: []const u8, return_address: ?usize) noreturn {
+    kernel_panic(message, .{ .return_address = return_address });
 }
 
 pub const panic = std.debug.FullPanic(onPanic);

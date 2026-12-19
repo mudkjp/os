@@ -10,10 +10,11 @@ const Command = struct {
 };
 
 const commands = [_]Command{
-    .{ .name = "help", .description = "List all commands", .run = helpCommand },
     .{ .name = "clear", .description = "Clear the screen", .run = clearCommand },
-    .{ .name = "echo", .description = "Print text", .run = echoCommand },
+    .{ .name = "crash", .description = "Trigger a kernel panic", .run = crashCommand },
     .{ .name = "date", .description = "Print the date", .run = dateCommand },
+    .{ .name = "echo", .description = "Print text", .run = echoCommand },
+    .{ .name = "help", .description = "List all commands", .run = helpCommand },
     .{ .name = "time", .description = "Print the time", .run = timeCommand },
 };
 
@@ -40,22 +41,13 @@ pub fn executeCommand(console: *Console, input: []const u8) void {
     console.color = Colors.white;
 }
 
-fn helpCommand(console: *Console, _: []const u8) void {
-    for (commands) |command| {
-        console.color = Colors.cyan;
-        console.write(command.name);
-        console.color = Colors.white;
-        console.write(" - ");
-        console.writeLine(command.description);
-    }
-}
-
 fn clearCommand(console: *Console, _: []const u8) void {
     console.clear();
 }
 
-fn echoCommand(console: *Console, arguments: []const u8) void {
-    console.writeLine(arguments);
+fn crashCommand(_: *Console, _: []const u8) void {
+    // x86 instruction that triggers invalid opcode exception
+    asm volatile ("ud2");
 }
 
 fn dateCommand(console: *Console, _: []const u8) void {
@@ -69,6 +61,20 @@ fn dateCommand(console: *Console, _: []const u8) void {
     };
 
     console.writeLine(&buffer);
+}
+
+fn echoCommand(console: *Console, arguments: []const u8) void {
+    console.writeLine(arguments);
+}
+
+fn helpCommand(console: *Console, _: []const u8) void {
+    for (commands) |command| {
+        console.color = Colors.cyan;
+        console.write(command.name);
+        console.color = Colors.white;
+        console.write(" - ");
+        console.writeLine(command.description);
+    }
 }
 
 fn timeCommand(console: *Console, _: []const u8) void {

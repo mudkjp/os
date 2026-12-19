@@ -1,3 +1,4 @@
+const std = @import("std");
 const getFramebuffer = @import("limine.zig").getFramebuffer;
 const Framebuffer = @import("limine.zig").Framebuffer;
 
@@ -18,7 +19,7 @@ pub const Colors = struct {
     pub const blue: Color = 0x0000FF;
     pub const green: Color = 0x00FF00;
     pub const cyan: Color = 0x00FFFF;
-    pub const red: Color = 0xFF0000;
+    pub const red: Color = 0xFF2222;
     pub const magenta: Color = 0xFF00FF;
     pub const yellow: Color = 0xFFFF00;
     pub const white: Color = 0xFFFFFF;
@@ -107,6 +108,17 @@ pub const Console = struct {
 
     pub fn writeLine(self: *Console, string: []const u8) void {
         self.write(string);
+        self.writeCharacter('\n');
+    }
+
+    pub fn writeFormatted(self: *Console, comptime format: []const u8, arguments: anytype) void {
+        var buffer: [512]u8 = undefined;
+        const string = std.fmt.bufPrint(&buffer, format, arguments) catch "[ERROR]";
+        self.write(string);
+    }
+
+    pub fn writeFormattedLine(self: *Console, comptime format: []const u8, arguments: anytype) void {
+        self.writeFormatted(format, arguments);
         self.writeCharacter('\n');
     }
 
