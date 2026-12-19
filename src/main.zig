@@ -2,9 +2,9 @@ const std = @import("std");
 const isPrintable = @import("console.zig").isPrintable;
 const Colors = @import("console.zig").Colors;
 const Console = @import("console.zig").Console;
-const halt = @import("cpu.zig").halt;
-const idt = @import("idt.zig");
-const Keyboard = @import("keyboard.zig").Keyboard;
+const halt = @import("cpu/cpu.zig").halt;
+const idt = @import("cpu/idt.zig");
+const Keyboard = @import("drivers/keyboard.zig").Keyboard;
 const kernel_panic = @import("panic.zig").panic;
 const executeCommand = @import("shell.zig").executeCommand;
 

@@ -1,5 +1,5 @@
 const std = @import("std");
-const io = @import("io.zig");
+const io = @import("../cpu/io.zig");
 
 const month_names = [_][]const u8{
     "January",
@@ -46,15 +46,15 @@ pub const Time = struct {
     }
 };
 
-fn readClockRegister(register: u8) u8 {
+fn readRtcRegister(register: u8) u8 {
     io.writeByte(0x70, register);
     return io.readByte(0x71);
 }
 
-fn readClockField(register: u8) u8 {
+fn readRtcField(register: u8) u8 {
     // idk what this is
-    const bcd = (readClockRegister(0x0B) & 0x04) == 0;
-    var value = readClockRegister(register);
+    const bcd = (readRtcRegister(0x0B) & 0x04) == 0;
+    var value = readRtcRegister(register);
 
     if (bcd) {
         value = (value & 0x0F) + ((value >> 4) * 10);
@@ -64,14 +64,14 @@ fn readClockField(register: u8) u8 {
 }
 
 pub fn getTime() Time {
-    while ((readClockRegister(0x0A) & 0x80) != 0) {}
+    while ((readRtcRegister(0x0A) & 0x80) != 0) {}
 
     return Time{
-        .year = 2000 + @as(u16, readClockField(0x09)),
-        .month = readClockField(0x08),
-        .day = readClockField(0x07),
-        .hour = readClockField(0x04),
-        .minute = readClockField(0x02),
-        .second = readClockField(0x00),
+        .year = 2000 + @as(u16, readRtcField(0x09)),
+        .month = readRtcField(0x08),
+        .day = readRtcField(0x07),
+        .hour = readRtcField(0x04),
+        .minute = readRtcField(0x02),
+        .second = readRtcField(0x00),
     };
 }

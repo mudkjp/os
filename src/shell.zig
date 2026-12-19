@@ -1,5 +1,5 @@
 const std = @import("std");
-const getTime = @import("clock.zig").getTime;
+const getTime = @import("drivers/rtc.zig").getTime;
 const Colors = @import("console.zig").Colors;
 const Console = @import("console.zig").Console;
 

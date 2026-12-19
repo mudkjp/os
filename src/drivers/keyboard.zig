@@ -1,4 +1,4 @@
-const readByte = @import("io.zig").readByte;
+const readByte = @import("../cpu/io.zig").readByte;
 
 fn convertScancodeToCharacter(scancode: u8, shift: bool) ?u8 {
     return switch (scancode) {

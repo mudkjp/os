@@ -1,4 +1,4 @@
-const panic = @import("panic.zig").panic;
+const panic = @import("../panic.zig").panic;
 
 // https://wiki.osdev.org/Interrupt_Descriptor_Table#Gate_Descriptor_2
 // mark all structs as extern so compiler can't change the layout!!!

@@ -1,7 +1,7 @@
 const Console = @import("console.zig").Console;
 const Colors = @import("console.zig").Colors;
-const cpu = @import("cpu.zig");
-const InterruptStackFrame = @import("idt.zig").InterruptStackFrame;
+const cpu = @import("cpu/cpu.zig");
+const InterruptStackFrame = @import("cpu/idt.zig").InterruptStackFrame;
 
 pub const PanicInfo = struct {
     return_address: ?usize = null,
