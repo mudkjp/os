@@ -1,4 +1,5 @@
 const panic = @import("../panic.zig").panic;
+const pit = @import("../drivers/pit.zig");
 const keyboard = &@import("../drivers/keyboard.zig").keyboard;
 const pic = @import("pic.zig");
 
@@ -75,6 +76,11 @@ fn ExceptionWithError(comptime name: []const u8) type {
 
 // hardware interrupts
 
+fn pitHandler(_: *const InterruptStackFrame) callconv(.{ .x86_64_interrupt = .{} }) void {
+    pit.handleInterrupt();
+    pic.endInterrupt(0);
+}
+
 fn keyboardHandler(_: *const InterruptStackFrame) callconv(.{ .x86_64_interrupt = .{} }) void {
     keyboard.handleInterrupt();
     pic.endInterrupt(1);
@@ -111,6 +117,9 @@ pub fn initialize() void {
     // 31: Reserved
 
     // https://wiki.osdev.org/Interrupt_Vector_Table#Default_Hardware_Interrupt_Layout
+
+    // IRQ 0: Programmable Interval Timer
+    setGate(32, &pitHandler);
 
     // IRQ 1: PS/2 Keyboard
     setGate(33, &keyboardHandler);

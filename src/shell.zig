@@ -1,4 +1,6 @@
 const std = @import("std");
+const getUptime = @import("drivers/pit.zig").getUptime;
+const sleep = @import("drivers/pit.zig").sleep;
 const getTime = @import("drivers/rtc.zig").getTime;
 const Colors = @import("console.zig").Colors;
 const Console = @import("console.zig").Console;
@@ -15,7 +17,9 @@ const commands = [_]Command{
     .{ .name = "date", .description = "Print the date", .run = dateCommand },
     .{ .name = "echo", .description = "Print text", .run = echoCommand },
     .{ .name = "help", .description = "List all commands", .run = helpCommand },
+    .{ .name = "sleep", .description = "Sleep for a number of seconds", .run = sleepCommand },
     .{ .name = "time", .description = "Print the time", .run = timeCommand },
+    .{ .name = "uptime", .description = "Print the system uptime", .run = uptimeCommand },
 };
 
 pub fn executeCommand(console: *Console, input: []const u8) void {
@@ -77,6 +81,24 @@ fn helpCommand(console: *Console, _: []const u8) void {
     }
 }
 
+fn sleepCommand(console: *Console, arguments: []const u8) void {
+    const seconds = std.fmt.parseInt(i64, arguments, 10) catch {
+        console.color = Colors.red;
+        console.writeLine("Failed to parse duration!");
+        console.color = Colors.white;
+        return;
+    };
+
+    if (seconds < 0) {
+        console.color = Colors.red;
+        console.writeLine("Duration cannot be negative!");
+        console.color = Colors.white;
+        return;
+    }
+
+    sleep(.fromSeconds(seconds));
+}
+
 fn timeCommand(console: *Console, _: []const u8) void {
     var buffer: [18]u8 = undefined;
 
@@ -88,4 +110,27 @@ fn timeCommand(console: *Console, _: []const u8) void {
     };
 
     console.writeLine(&buffer);
+}
+
+fn uptimeCommand(console: *Console, _: []const u8) void {
+    const uptime: u64 = @intCast(getUptime().toSeconds());
+    const hours = uptime / 60 / 60;
+    const minutes = uptime / 60 % 60;
+    const seconds = uptime % 60;
+
+    if (hours > 0) {
+        console.writeFormatted("{d} hour", .{hours});
+        if (hours != 1) console.writeCharacter('s');
+        console.write(", ");
+    }
+
+    if (minutes > 0) {
+        console.writeFormatted("{d} minute", .{minutes});
+        if (minutes != 1) console.writeCharacter('s');
+        console.write(", ");
+    }
+
+    console.writeFormatted("{d} second", .{seconds});
+    if (seconds != 1) console.writeCharacter('s');
+    console.writeCharacter('\n');
 }

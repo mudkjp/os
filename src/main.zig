@@ -5,6 +5,7 @@ const Console = @import("console.zig").Console;
 const cpu = @import("cpu/cpu.zig");
 const idt = @import("cpu/idt.zig");
 const pic = @import("cpu/pic.zig");
+const pit = @import("drivers/pit.zig");
 const keyboard = &@import("drivers/keyboard.zig").keyboard;
 const kernel_panic = @import("panic.zig").panic;
 const executeCommand = @import("shell.zig").executeCommand;
@@ -16,8 +17,10 @@ export fn _start() callconv(.c) noreturn {
 
     idt.initialize();
     pic.initialize();
+    pit.initialize();
 
-    // unmask the keyboard so we get interrupts for it
+    // unmask the PIT and keyboard so we get interrupts for them
+    pic.setMask(0, false);
     pic.setMask(1, false);
     cpu.enableInterrupts();
 
