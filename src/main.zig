@@ -3,6 +3,7 @@ const isPrintable = @import("console.zig").isPrintable;
 const Colors = @import("console.zig").Colors;
 const Console = @import("console.zig").Console;
 const cpu = @import("cpu/cpu.zig");
+const gdt = @import("cpu/gdt.zig");
 const idt = @import("cpu/idt.zig");
 const pic = @import("cpu/pic.zig");
 const pit = @import("drivers/pit.zig");
@@ -15,6 +16,7 @@ export fn _start() callconv(.c) noreturn {
 
     var console = Console.init() catch cpu.halt();
 
+    gdt.initialize();
     idt.initialize();
     pic.initialize();
     pit.initialize();

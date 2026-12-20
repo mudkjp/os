@@ -1,18 +1,19 @@
+const gdt = @import("gdt.zig");
 const panic = @import("../panic.zig").panic;
 const pit = @import("../drivers/pit.zig");
 const keyboard = &@import("../drivers/keyboard.zig").keyboard;
 const pic = @import("pic.zig");
 
 // https://wiki.osdev.org/Interrupt_Descriptor_Table#Gate_Descriptor_2
-// mark all structs as extern so compiler can't change the layout!!!
-const IdtEntry = extern struct {
+const IdtEntry = packed struct(u128) {
     isr_offset_1: u16 = 0,
     kernel_cs: u16 = 0,
-    ist_offset: u8 = 0,
+    ist: u3 = 0,
+    reserved_1: u5 = 0,
     attributes: u8 = 0,
     isr_offset_2: u16 = 0,
     isr_offset_3: u32 = 0,
-    reserved: u32 = 0,
+    reserved_2: u32 = 0,
 
     fn getOffset(self: *IdtEntry) u64 {
         return @as(u64, self.isr_offset_1) | ((@as(u64, self.isr_offset_2)) << 16) | (@as(u64, self.isr_offset_3) << 32);
@@ -27,6 +28,7 @@ const IdtEntry = extern struct {
 };
 
 // https://wiki.osdev.org/Interrupts_Tutorial#Table
+// mark all structs as extern so compiler can't change the layout!!!
 const Idtr = extern struct {
     limit: u16,
     base: u64 align(1),
@@ -44,11 +46,7 @@ pub const InterruptStackFrame = extern struct {
 var idt: [256]IdtEntry align(16) = @splat(.{});
 
 fn setGate(index: u8, handler: *const anyopaque) void {
-    const cs = asm volatile ("movw %%cs, %[ret]"
-        : [ret] "=r" (-> u16),
-    );
-
-    idt[index].kernel_cs = cs;
+    idt[index].kernel_cs = gdt.kernel_code_selector;
     idt[index].attributes = 0b10001110;
     idt[index].setOffset(handler);
 }
@@ -97,6 +95,7 @@ pub fn initialize() void {
     setGate(6, &Exception("Invalid Opcode").handler);
     setGate(7, &Exception("Device Not Available").handler);
     setGate(8, &ExceptionWithError("Double Fault").handler);
+    idt[8].ist = 1;
     setGate(9, &Exception("Coprocessor Segment Overrun").handler);
     setGate(10, &ExceptionWithError("Invalid TSS").handler);
     setGate(11, &ExceptionWithError("Segment Not Present").handler);
