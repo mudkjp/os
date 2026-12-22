@@ -1,12 +1,12 @@
 const std = @import("std");
+const fonts = @import("utility/fonts.zig");
 const getFramebuffer = @import("limine.zig").getFramebuffer;
 const Framebuffer = @import("limine.zig").Framebuffer;
 
-// IBM VGA 8x16 font
-const font = @embedFile("font.bin");
-const glyph_width = 8;
-const glyph_height = 16;
-const glyph_scale = 2;
+const font = fonts.parse(@embedFile("assets/font.psf")) catch |@"error"|
+    @compileError("Failed to parse font file: " ++ @errorName(@"error"));
+
+const font_scale = 2;
 
 const Color = u24;
 
@@ -38,29 +38,27 @@ pub const Console = struct {
     }
 
     fn drawCharacter(self: *Console, character: u8) void {
-        if (!isPrintable(character)) {
+        if (!isPrintable(character) or character >= font.glyph_count) {
             return;
         }
 
-        for (0..glyph_height) |y| {
-            const bits = font[@as(usize, character) * glyph_height + y];
+        const starting_x = self.column * (font.width + 1) * font_scale;
+        const starting_y = self.row * font.height * font_scale;
+        const glyph = font.getGlyph(character);
 
-            for (0..glyph_width) |x| {
-                const on = ((bits >> @intCast(7 - x)) & 1) != 0;
-                const starting_x = self.column * (glyph_width + 1) * glyph_scale;
-                const starting_y = self.row * glyph_height * glyph_scale;
-
-                for (0..glyph_scale) |dy| for (0..glyph_scale) |dx| self.framebuffer.setPixel(
-                    starting_x + x * glyph_scale + dx,
-                    starting_y + y * glyph_scale + dy,
-                    if (on) self.color else Colors.black,
-                );
-            }
-        }
+        for (0..font.height) |y|
+            for (0..font.width) |x|
+                for (0..font_scale) |dy|
+                    for (0..font_scale) |dx|
+                        self.framebuffer.setPixel(
+                            starting_x + x * font_scale + dx,
+                            starting_y + y * font_scale + dy,
+                            if (glyph.getPixel(x, y)) self.color else Colors.black,
+                        );
     }
 
     fn scroll(self: *Console) void {
-        const row_height = glyph_height * glyph_scale;
+        const row_height = font.height * font_scale;
         const stride = self.framebuffer.pitch / 4;
 
         // shift every pixel up
@@ -80,7 +78,7 @@ pub const Console = struct {
 
     pub fn writeCharacter(self: *Console, character: u8) void {
         if (character == '\n') {
-            const max_rows = self.framebuffer.height / (glyph_height * glyph_scale);
+            const max_rows = self.framebuffer.height / (font.height * font_scale);
 
             if (self.row + 1 >= max_rows) {
                 self.scroll();
