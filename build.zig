@@ -25,8 +25,12 @@ pub fn build(b: *std.Build) void {
     kernel.setLinkerScript(b.path("linker.ld"));
     b.installArtifact(kernel);
 
+    const limine = b.dependency("limine", .{});
+
     const copy = b.addUpdateSourceFiles();
     copy.addCopyFileToSource(kernel.getEmittedBin(), "disk/boot/kernel");
+    copy.addCopyFileToSource(limine.path("BOOTX64.EFI"), "disk/EFI/BOOT/BOOTX64.EFI");
+    copy.addCopyFileToSource(b.path("limine.conf"), "disk/boot/limine/limine.conf");
 
     const qemu = b.addSystemCommand(&.{
         "qemu-system-x86_64",

@@ -1,4 +1,4 @@
 .zig-cache/
 disk/
-limine/
 zig-out/
+zig-pkg/

@@ -2,7 +2,7 @@
     "files.exclude": {
         ".zig-cache": true,
         "disk": true,
-        "limine": true,
-        "zig-out": true
+        "zig-out": true,
+        "zig-pkg": true
     }
 }

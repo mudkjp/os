@@ -31,10 +31,10 @@ export var start_marker: [4]u64 align(8) linksection(".limine_requests_start") =
 };
 
 export var base_revision: [3]u64 align(8) linksection(".limine_requests") = .{
-    0xf9562b2d5c95a6c8, 0x6a7b384944536bdc, 3,
+    0xf9562b2d5c95a6c8, 0x6a7b384944536bdc, 4,
 };
 
-export var fb_request: FramebufferRequest align(8) linksection(".limine_requests") = .{};
+export var framebuffer_request: FramebufferRequest align(8) linksection(".limine_requests") = .{};
 
 export var end_marker: [2]u64 align(8) linksection(".limine_requests_end") = .{
     0xadc0e0531bb10d03, 0x9572709f31764c62,
@@ -43,18 +43,18 @@ export var end_marker: [2]u64 align(8) linksection(".limine_requests_end") = .{
 pub fn getFramebuffer() ?*Framebuffer {
     _ = .{ &start_marker, &end_marker };
 
-    const rev: *const volatile u64 = &base_revision[2];
+    const revision: *const volatile u64 = &base_revision[2];
 
-    if (rev.* != 0) {
+    if (revision.* != 0) {
         return null;
     }
 
-    const resp_ptr: *const volatile ?*FramebufferResponse = &fb_request.response;
-    const resp = resp_ptr.* orelse return null;
+    const response_pointer: *const volatile ?*FramebufferResponse = &framebuffer_request.response;
+    const response = response_pointer.* orelse return null;
 
-    if (resp.count == 0) {
+    if (response.count == 0) {
         return null;
     }
 
-    return resp.framebuffers[0];
+    return response.framebuffers[0];
 }
