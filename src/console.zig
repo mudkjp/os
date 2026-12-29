@@ -1,4 +1,5 @@
 const std = @import("std");
+const io = @import("cpu/io.zig");
 const fonts = @import("utility/fonts.zig");
 const getFramebuffer = @import("limine.zig").getFramebuffer;
 const Framebuffer = @import("limine.zig").Framebuffer;
@@ -77,6 +78,9 @@ pub const Console = struct {
     }
 
     pub fn writeCharacter(self: *Console, character: u8) void {
+        // qemu debug port
+        io.writeByte(0xE9, character);
+
         if (character == '\n') {
             const max_rows = self.framebuffer.height / (font.height * font_scale);
 

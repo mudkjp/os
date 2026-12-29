@@ -1,4 +1,5 @@
 const std = @import("std");
+const pmm = @import("memory/pmm.zig");
 const getUptime = @import("drivers/pit.zig").getUptime;
 const sleep = @import("drivers/pit.zig").sleep;
 const getTime = @import("drivers/rtc.zig").getTime;
@@ -12,11 +13,13 @@ const Command = struct {
 };
 
 const commands = [_]Command{
+    .{ .name = "allocate", .description = "Allocate a chunk of memory", .run = allocateCommand },
     .{ .name = "clear", .description = "Clear the screen", .run = clearCommand },
     .{ .name = "crash", .description = "Trigger a kernel panic", .run = crashCommand },
     .{ .name = "date", .description = "Print the date", .run = dateCommand },
     .{ .name = "echo", .description = "Print text", .run = echoCommand },
     .{ .name = "help", .description = "List all commands", .run = helpCommand },
+    .{ .name = "memory", .description = "Prints memory statistics", .run = memoryCommand },
     .{ .name = "sleep", .description = "Sleep for a number of seconds", .run = sleepCommand },
     .{ .name = "time", .description = "Print the time", .run = timeCommand },
     .{ .name = "uptime", .description = "Print the system uptime", .run = uptimeCommand },
@@ -43,6 +46,31 @@ pub fn executeCommand(console: *Console, input: []const u8) void {
     console.color = Colors.red;
     console.writeLine("Unknown command!");
     console.color = Colors.white;
+}
+
+fn allocateCommand(console: *Console, arguments: []const u8) void {
+    const requested_amount = std.fmt.parseInt(usize, arguments, 10) catch {
+        console.color = Colors.red;
+        console.writeLine("Failed to parse amount!");
+        console.color = Colors.white;
+        return;
+    };
+
+    var amount: usize = 0;
+
+    while (amount < requested_amount) {
+        _ = pmm.allocatePage() catch {
+            console.writeFormattedLine("Allocated {d} bytes", .{amount});
+            console.color = Colors.red;
+            console.writeLine("Out of memory!");
+            console.color = Colors.white;
+            return;
+        };
+
+        amount += pmm.page_size;
+    }
+
+    console.writeFormattedLine("Allocated {d} bytes", .{amount});
 }
 
 fn clearCommand(console: *Console, _: []const u8) void {
@@ -79,6 +107,14 @@ fn helpCommand(console: *Console, _: []const u8) void {
         console.write(" - ");
         console.writeLine(command.description);
     }
+}
+
+fn memoryCommand(console: *Console, _: []const u8) void {
+    console.writeFormattedLine("Total memory: {Bi:.1}\nUsed memory: {Bi:.1}\nFree memory: {Bi:.1}", .{
+        pmm.getTotalMemory(),
+        pmm.getUsedMemory(),
+        pmm.getFreeMemory(),
+    });
 }
 
 fn sleepCommand(console: *Console, arguments: []const u8) void {

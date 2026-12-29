@@ -2,29 +2,31 @@ const std = @import("std");
 const isPrintable = @import("console.zig").isPrintable;
 const Colors = @import("console.zig").Colors;
 const Console = @import("console.zig").Console;
+const limine = @import("limine.zig");
 const cpu = @import("cpu/cpu.zig");
 const gdt = @import("cpu/gdt.zig");
 const idt = @import("cpu/idt.zig");
 const pic = @import("cpu/pic.zig");
 const pit = @import("drivers/pit.zig");
 const keyboard = &@import("drivers/keyboard.zig").keyboard;
+const pmm = @import("memory/pmm.zig");
 const kernel_panic = @import("panic.zig").panic;
 const executeCommand = @import("shell.zig").executeCommand;
 
 export fn _start() callconv(.c) noreturn {
     cpu.disableInterrupts();
-
-    var console = Console.init() catch cpu.halt();
-
     gdt.initialize();
     idt.initialize();
     pic.initialize();
     pit.initialize();
+    pmm.initialize();
 
     // unmask the PIT and keyboard so we get interrupts for them
     pic.setMask(0, false);
     pic.setMask(1, false);
     cpu.enableInterrupts();
+
+    var console = Console.init() catch cpu.halt();
 
     console.color = Colors.yellow;
     console.writeLine("mudkipOS v0.1.0");

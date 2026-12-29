@@ -42,6 +42,8 @@ pub fn build(b: *std.Build) void {
         "256M",
         "-rtc",
         "base=localtime",
+        "-debugcon",
+        "stdio",
     });
 
     qemu.step.dependOn(&copy.step);
