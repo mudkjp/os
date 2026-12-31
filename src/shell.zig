@@ -1,5 +1,6 @@
 const std = @import("std");
 const pmm = @import("memory/pmm.zig");
+const heap = @import("memory/heap.zig");
 const getUptime = @import("drivers/pit.zig").getUptime;
 const sleep = @import("drivers/pit.zig").sleep;
 const getTime = @import("drivers/rtc.zig").getTime;
@@ -13,17 +14,20 @@ const Command = struct {
 };
 
 const commands = [_]Command{
-    .{ .name = "allocate", .description = "Allocate a chunk of memory", .run = allocateCommand },
+    .{ .name = "allocate", .description = "Allocate a block of memory", .run = allocateCommand },
     .{ .name = "clear", .description = "Clear the screen", .run = clearCommand },
     .{ .name = "crash", .description = "Trigger a kernel panic", .run = crashCommand },
     .{ .name = "date", .description = "Print the date", .run = dateCommand },
     .{ .name = "echo", .description = "Print text", .run = echoCommand },
+    .{ .name = "free", .description = "Free a block of memory", .run = freeCommand },
     .{ .name = "help", .description = "List all commands", .run = helpCommand },
     .{ .name = "memory", .description = "Prints memory statistics", .run = memoryCommand },
     .{ .name = "sleep", .description = "Sleep for a number of seconds", .run = sleepCommand },
     .{ .name = "time", .description = "Print the time", .run = timeCommand },
     .{ .name = "uptime", .description = "Print the system uptime", .run = uptimeCommand },
 };
+
+var allocations: std.ArrayList(?[]u8) = .empty;
 
 pub fn executeCommand(console: *Console, input: []const u8) void {
     const trimmedInput = std.mem.trim(u8, input, " ");
@@ -49,28 +53,49 @@ pub fn executeCommand(console: *Console, input: []const u8) void {
 }
 
 fn allocateCommand(console: *Console, arguments: []const u8) void {
-    const requested_amount = std.fmt.parseInt(usize, arguments, 10) catch {
+    const amount = std.fmt.parseInt(usize, arguments, 10) catch {
         console.color = Colors.red;
         console.writeLine("Failed to parse amount!");
         console.color = Colors.white;
         return;
     };
 
-    var amount: usize = 0;
+    if (amount == 0) {
+        console.color = Colors.red;
+        console.writeLine("Amount must be positive!");
+        console.color = Colors.white;
+        return;
+    }
 
-    while (amount < requested_amount) {
-        _ = pmm.allocatePage() catch {
-            console.writeFormattedLine("Allocated {d} bytes", .{amount});
+    const allocator = heap.allocator();
+
+    const id = for (allocations.items, 0..) |slot, index| {
+        if (slot == null) break index;
+    } else allocations.items.len;
+
+    if (id == allocations.items.len) {
+        allocations.append(allocator, null) catch {
             console.color = Colors.red;
             console.writeLine("Out of memory!");
             console.color = Colors.white;
             return;
         };
-
-        amount += pmm.page_size;
     }
 
-    console.writeFormattedLine("Allocated {d} bytes", .{amount});
+    const memory = allocator.alloc(u8, amount) catch {
+        console.color = Colors.red;
+        console.writeLine("Out of memory!");
+        console.color = Colors.white;
+        return;
+    };
+
+    allocations.items[id] = memory;
+
+    console.writeFormattedLine("Allocated {d} bytes at 0x{X} (ID: {d})", .{
+        memory.len,
+        @intFromPtr(memory.ptr),
+        id,
+    });
 }
 
 fn clearCommand(console: *Console, _: []const u8) void {
@@ -99,6 +124,33 @@ fn echoCommand(console: *Console, arguments: []const u8) void {
     console.writeLine(arguments);
 }
 
+fn freeCommand(console: *Console, arguments: []const u8) void {
+    const id = std.fmt.parseInt(usize, arguments, 10) catch {
+        console.color = Colors.red;
+        console.writeLine("Invalid block ID!");
+        console.color = Colors.white;
+        return;
+    };
+
+    if (id >= allocations.items.len) {
+        console.color = Colors.red;
+        console.writeLine("Invalid block ID!");
+        console.color = Colors.white;
+        return;
+    }
+
+    const memory = allocations.items[id] orelse {
+        console.color = Colors.red;
+        console.writeLine("Allocation doesn't exist!");
+        console.color = Colors.white;
+        return;
+    };
+
+    heap.allocator().free(memory);
+    allocations.items[id] = null;
+    console.writeFormattedLine("Freed {d} bytes", .{memory.len});
+}
+
 fn helpCommand(console: *Console, _: []const u8) void {
     for (commands) |command| {
         console.color = Colors.cyan;
@@ -115,6 +167,26 @@ fn memoryCommand(console: *Console, _: []const u8) void {
         pmm.getUsedMemory(),
         pmm.getFreeMemory(),
     });
+
+    console.writeLine("");
+
+    var total: usize = 0;
+    var count: usize = 0;
+
+    for (allocations.items, 0..) |slot, id| {
+        const memory = slot orelse continue;
+
+        console.writeFormattedLine("[{d}] 0x{X} - {d} bytes", .{
+            id,
+            @intFromPtr(memory.ptr),
+            memory.len,
+        });
+
+        total += memory.len;
+        count += 1;
+    }
+
+    console.writeFormattedLine("{d} allocations ({Bi:.1})", .{ count, total });
 }
 
 fn sleepCommand(console: *Console, arguments: []const u8) void {

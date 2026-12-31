@@ -11,6 +11,7 @@ const pit = @import("drivers/pit.zig");
 const keyboard = &@import("drivers/keyboard.zig").keyboard;
 const pmm = @import("memory/pmm.zig");
 const vmm = @import("memory/vmm.zig");
+const heap = @import("memory/heap.zig");
 const kernel_panic = @import("panic.zig").panic;
 const executeCommand = @import("shell.zig").executeCommand;
 
@@ -22,6 +23,7 @@ export fn _start() callconv(.c) noreturn {
     pit.initialize();
     pmm.initialize();
     vmm.initialize();
+    heap.initialize();
 
     // unmask the PIT and keyboard so we get interrupts for them
     pic.setMask(0, false);
@@ -36,8 +38,9 @@ export fn _start() callconv(.c) noreturn {
     console.write("> ");
     console.color = Colors.white;
 
-    var buffer: [256]u8 = undefined;
-    var text = std.ArrayList(u8).initBuffer(&buffer);
+    const allocator = heap.allocator();
+    var text = std.ArrayList(u8).initCapacity(allocator, 256) catch @panic("Out of memory");
+    defer text.deinit(allocator);
 
     while (true) {
         const key = keyboard.read();
@@ -47,7 +50,7 @@ export fn _start() callconv(.c) noreturn {
                 console.writeCharacter(0x08);
             }
         } else if (isPrintable(key)) {
-            text.appendBounded(key) catch continue;
+            text.append(allocator, key) catch continue;
             console.writeCharacter(key);
         } else if (key == '\n') {
             console.writeCharacter('\n');
