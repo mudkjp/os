@@ -10,7 +10,7 @@
     - [X] Task State Segment
     - [X] Programmable Interrupt Controller
     - [ ] Advanced Programmable Interrupt Controller
-- [ ] Memory
+- [X] Memory
     - [X] Physical memory manager
     - [X] Virtual memory manager
     - [X] Heap allocator
@@ -19,9 +19,9 @@
     - [ ] PS/2 Mouse
     - [X] Programmable Interval Timer
     - [X] Real Time Clock
-- [ ] Multitasking
-    - [ ] Kernel threads
-    - [ ] Context switching
+- [X] Multitasking
+    - [X] Kernel threads
+    - [X] Context switching
 - [ ] Storage
     - [ ] Virtual filesystem
     - [ ] In-memory filesystem

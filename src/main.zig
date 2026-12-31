@@ -6,6 +6,7 @@ const limine = @import("limine.zig");
 const cpu = @import("cpu/cpu.zig");
 const gdt = @import("cpu/gdt.zig");
 const idt = @import("cpu/idt.zig");
+const io = @import("cpu/io.zig");
 const pic = @import("cpu/pic.zig");
 const pit = @import("drivers/pit.zig");
 const keyboard = &@import("drivers/keyboard.zig").keyboard;

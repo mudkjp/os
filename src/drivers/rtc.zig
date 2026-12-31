@@ -1,5 +1,6 @@
 const std = @import("std");
 const io = @import("../cpu/io.zig");
+const scheduler = @import("../multitasking/scheduler.zig");
 
 const month_names = [_][]const u8{
     "January",
@@ -47,6 +48,8 @@ pub const Time = struct {
 };
 
 fn readRtcRegister(register: u8) u8 {
+    scheduler.disablePreemption();
+    defer scheduler.enablePreemption();
     io.writeByte(0x70, register);
     return io.readByte(0x71);
 }

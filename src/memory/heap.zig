@@ -2,6 +2,7 @@
 const std = @import("std");
 const pmm = @import("pmm.zig");
 const vmm = @import("vmm.zig");
+const scheduler = @import("../multitasking/scheduler.zig");
 
 const Node = struct {
     // size of the free block, including metadata
@@ -99,6 +100,9 @@ fn getAllocationSize(requested_size: usize) usize {
 
 // allocate and free function signatures must match std.mem.Allocator vtable
 fn allocate(_: *anyopaque, length: usize, alignment: std.mem.Alignment, _: usize) ?[*]u8 {
+    scheduler.disablePreemption();
+    defer scheduler.enablePreemption();
+
     const capacity = heap_end - heap_start;
 
     if (length > capacity or alignment.toByteUnits() > capacity) {
@@ -146,6 +150,8 @@ fn allocate(_: *anyopaque, length: usize, alignment: std.mem.Alignment, _: usize
 }
 
 fn free(_: *anyopaque, memory: []u8, _: std.mem.Alignment, _: usize) void {
+    scheduler.disablePreemption();
+    defer scheduler.enablePreemption();
     insertFreeBlock(@intFromPtr(memory.ptr), getAllocationSize(memory.len));
 }
 

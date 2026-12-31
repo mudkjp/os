@@ -1,8 +1,9 @@
 const gdt = @import("gdt.zig");
+const pic = @import("pic.zig");
 const panic = @import("../panic.zig").panic;
 const pit = @import("../drivers/pit.zig");
 const keyboard = &@import("../drivers/keyboard.zig").keyboard;
-const pic = @import("pic.zig");
+const scheduler = @import("../multitasking/scheduler.zig");
 
 // https://wiki.osdev.org/Interrupt_Descriptor_Table#Gate_Descriptor_2
 const IdtEntry = packed struct(u128) {
@@ -77,6 +78,7 @@ fn ExceptionWithError(comptime name: []const u8) type {
 fn pitHandler(_: *const InterruptStackFrame) callconv(.{ .x86_64_interrupt = .{} }) void {
     pit.handleInterrupt();
     pic.endInterrupt(0);
+    scheduler.tick();
 }
 
 fn keyboardHandler(_: *const InterruptStackFrame) callconv(.{ .x86_64_interrupt = .{} }) void {

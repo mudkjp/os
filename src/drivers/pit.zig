@@ -2,7 +2,7 @@ const std = @import("std");
 const cpu = @import("../cpu/cpu.zig");
 const io = @import("../cpu/io.zig");
 
-pub const frequency = 100;
+pub const frequency = 1000;
 
 // the frequency of the PIT clock (standardized)
 // https://wiki.osdev.org/Programmable_Interval_Timer#The_Oscillator

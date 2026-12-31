@@ -1,5 +1,6 @@
 const pmm = @import("pmm.zig");
 const limine = @import("../limine.zig");
+const scheduler = @import("../multitasking/scheduler.zig");
 
 var hhdm_offset: usize = undefined;
 var root_table: *PageTable = undefined;
@@ -123,6 +124,9 @@ fn isCanonicalAddress(virtual_address: usize) bool {
 
 // convert virtual address to physical
 pub fn translatePage(virtual_address: usize) ?usize {
+    scheduler.disablePreemption();
+    defer scheduler.enablePreemption();
+
     const address: VirtualAddress = @bitCast(virtual_address);
 
     if (!isCanonicalAddress(virtual_address)) {
@@ -162,6 +166,9 @@ pub fn translatePage(virtual_address: usize) ?usize {
 
 // make a virtual address point to physical
 pub fn mapPage(virtual_address: usize, physical_address: usize, flags: PageFlags) !void {
+    scheduler.disablePreemption();
+    defer scheduler.enablePreemption();
+
     if (!isCanonicalAddress(virtual_address)) {
         return error.NotCanonical;
     }
@@ -198,6 +205,9 @@ pub fn mapPage(virtual_address: usize, physical_address: usize, flags: PageFlags
 
 // returns the physical address it was pointed to
 pub fn unmapPage(virtual_address: usize) !?usize {
+    scheduler.disablePreemption();
+    defer scheduler.enablePreemption();
+
     if (!isCanonicalAddress(virtual_address)) {
         return error.NotCanonical;
     }

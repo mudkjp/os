@@ -1,4 +1,5 @@
 const std = @import("std");
+const scheduler = @import("../multitasking/scheduler.zig");
 const limine = @import("../limine.zig");
 
 pub const page_size = 4096;
@@ -70,11 +71,15 @@ pub fn initialize() void {
 }
 
 pub fn allocatePage() error{OutOfMemory}!usize {
+    scheduler.disablePreemption();
+    defer scheduler.enablePreemption();
     const page = free_pages.toggleFirstSet() orelse return error.OutOfMemory;
     return page * page_size;
 }
 
 pub fn freePage(address: usize) void {
+    scheduler.disablePreemption();
+    defer scheduler.enablePreemption();
     free_pages.set(address / page_size);
 }
 
@@ -83,6 +88,8 @@ pub fn getTotalMemory() usize {
 }
 
 pub fn getFreeMemory() usize {
+    scheduler.disablePreemption();
+    defer scheduler.enablePreemption();
     return free_pages.count() * page_size;
 }
 
